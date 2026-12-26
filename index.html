@@ -19,6 +19,7 @@
       --border:   #1f1d1b;
       --accent:   #c46a48;
       --sidebar:  360px;
+      --gap:      12px;
       --font-s:   'DM Serif Display', Georgia, serif;
       --font:     'DM Sans', system-ui, sans-serif;
     }
@@ -168,13 +169,13 @@
 
     .grid {
       column-count: 3;
-      column-gap: 3px;
-      padding: 0;
+      column-gap: var(--gap);
+      padding: var(--gap);
     }
 
     .grid-item {
       break-inside: avoid;
-      margin-bottom: 3px;
+      margin-bottom: var(--gap);
       overflow: hidden;
       background: var(--border);
       cursor: zoom-in;
@@ -243,6 +244,49 @@
       cursor: pointer;
     }
 
+    .lb-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 5rem;
+      height: 60vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: none;
+      border: none;
+      color: rgba(255,255,255,0.4);
+      cursor: pointer;
+      opacity: 0;
+      transition: color 0.2s, opacity 0.4s;
+    }
+
+    /* kurz nach dem Öffnen/Blättern sichtbar, sonst nur beim Hovern */
+    .lb.show-nav .lb-nav,
+    .lb-nav:hover,
+    .lb-nav:focus-visible { opacity: 1; }
+
+    .lb-nav:hover,
+    .lb-nav:focus-visible { color: var(--accent); outline: none; }
+
+    .lb-nav svg {
+      width: 28px;
+      height: 28px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .lb-prev { left: 0.5rem; }
+    .lb-next { right: 0.5rem; }
+
+    /* Mobil und Touch-Geräte: keine Pfeile, dort wird gewischt */
+    @media (max-width: 700px), (hover: none) {
+      .lb-nav { display: none; }
+    }
+
     /* ── MOBILE ── */
     @media (max-width: 700px) {
       html, body { width: 100%; overflow-x: hidden; }
@@ -281,6 +325,8 @@
         width: 100%;
         flex: none;
       }
+
+      :root { --gap: 8px; }
 
       .grid {
         column-count: 1;
@@ -368,6 +414,36 @@
           <img src="assets/foto-01.jpg" alt="Beschreibung" loading="lazy" />
         </div>
       -->
+        <div class="grid-item">
+          <img src="assets/foto_046.jpg" loading="lazy" />
+        </div>
+        <div class="grid-item">
+          <img src="assets/foto_045.jpg" loading="lazy" />
+        </div>
+        <div class="grid-item">
+          <img src="assets/foto_044.jpg" loading="lazy" />
+        </div>
+        <div class="grid-item">
+          <img src="assets/foto_043.jpg" loading="lazy" />
+        </div>
+        <div class="grid-item">
+          <img src="assets/foto_042.jpg" loading="lazy" />
+        </div>
+        <div class="grid-item">
+          <img src="assets/foto_041.jpg" loading="lazy" />
+        </div>
+        <div class="grid-item">
+          <img src="assets/foto_040.jpg" loading="lazy" />
+        </div>
+        <div class="grid-item">
+          <img src="assets/foto_039.jpg" loading="lazy" />
+        </div>
+        <div class="grid-item">
+          <img src="assets/foto_038.jpg" loading="lazy" />
+        </div>
+        <div class="grid-item">
+          <img src="assets/foto_037.jpg" loading="lazy" />
+        </div>
         <div class="grid-item">
           <img src="assets/foto_033.jpg" loading="lazy" />
         </div>
@@ -481,7 +557,13 @@
 <!-- LIGHTBOX -->
 <div class="lb" id="lb">
   <span class="lb-close" id="lb-close">ESC / Schließen</span>
+  <button class="lb-nav lb-prev" id="lb-prev" aria-label="Vorheriges Foto">
+    <svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg>
+  </button>
   <img src="" alt="" id="lb-img" />
+  <button class="lb-nav lb-next" id="lb-next" aria-label="Nächstes Foto">
+    <svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg>
+  </button>
 </div>
 
 <script>
@@ -490,20 +572,76 @@
   const ml = 'mail' + 'to';
   const ta = '@';
 
-  document.querySelectorAll('.grid-item img').forEach(img => {
+  const photos = Array.from(document.querySelectorAll('.grid-item img'));
+  let current = 0;
+
+  let navTimer = null;
+
+  function flashNav() {
+    lb.classList.add('show-nav');
+    clearTimeout(navTimer);
+    navTimer = setTimeout(() => lb.classList.remove('show-nav'), 1500);
+  }
+
+  function show(i) {
+    flashNav();
+    current = (i + photos.length) % photos.length;
+    lbImg.src = photos[current].src;
+    lbImg.alt = photos[current].alt;
+    // Nachbarbilder vorladen, damit das Blättern flüssig ist
+    [current - 1, current + 1].forEach(n => {
+      new Image().src = photos[(n + photos.length) % photos.length].src;
+    });
+  }
+
+  const isOpen = () => lb.classList.contains('open');
+  const close  = () => lb.classList.remove('open');
+
+  photos.forEach((img, i) => {
     img.addEventListener('click', () => {
-      lbImg.src = img.src;
-      lbImg.alt = img.alt;
+      show(i);
       lb.classList.add('open');
     });
   });
 
+  document.getElementById('lb-prev').addEventListener('click', e => {
+    e.stopPropagation();
+    show(current - 1);
+  });
+
+  document.getElementById('lb-next').addEventListener('click', e => {
+    e.stopPropagation();
+    show(current + 1);
+  });
+
   lb.addEventListener('click', e => {
-    if (e.target !== lbImg) lb.classList.remove('open');
+    if (e.target !== lbImg) close();
   });
 
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') lb.classList.remove('open');
+    if (!isOpen()) return;
+    if (e.key === 'Escape')     close();
+    if (e.key === 'ArrowLeft')  show(current - 1);
+    if (e.key === 'ArrowRight') show(current + 1);
+  });
+
+  // Wischgesten auf Touch-Geräten
+  let touchX = null, touchY = null;
+
+  lb.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) { touchX = null; return; }
+    touchX = e.touches[0].clientX;
+    touchY = e.touches[0].clientY;
+  }, { passive: true });
+
+  lb.addEventListener('touchend', e => {
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    const dy = e.changedTouches[0].clientY - touchY;
+    touchX = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+      show(dx < 0 ? current + 1 : current - 1);
+    }
   });
 
   document.querySelectorAll('.cn-lnk').forEach(a => {
